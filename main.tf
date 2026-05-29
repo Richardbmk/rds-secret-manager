@@ -16,40 +16,41 @@ locals {
 }
 
 data "aws_ami" "amazon-linux-2" {
- most_recent = true
+  most_recent = true
+  owners      = ["amazon"]
 
 
- filter {
-   name   = "owner-alias"
-   values = ["amazon"]
- }
+  filter {
+    name   = "owner-alias"
+    values = ["amazon"]
+  }
 
 
- filter {
-   name   = "name"
-   values = ["amzn2-ami-hvm*"]
- }
-}
-
-data "aws_iam_policy_document" "get-secret" {
-  statement {
-    sid = "AllowGetSecret"
-
-    actions = [
-      "secretsmanager:GetSecretValue",
-    ]
-
-    resources = [
-      "arn:aws:secretsmanager:*:${data.aws_caller_identity.current.account_id}:secret:rds*",
-    ]
+  filter {
+    name   = "name"
+    values = ["amzn2-ami-hvm*"]
   }
 }
 
-resource "aws_iam_policy" "get-secret" {
-  name   = "example_policy"
-  path   = "/"
-  policy = data.aws_iam_policy_document.get-secret.json
-}
+# data "aws_iam_policy_document" "get-secret" {
+#   statement {
+#     sid = "AllowGetSecret"
+
+#     actions = [
+#       "secretsmanager:GetSecretValue",
+#     ]
+
+#     resources = [
+#       "arn:aws:secretsmanager:*:${data.aws_caller_identity.current.account_id}:secret:rds*",
+#     ]
+#   }
+# }
+
+# resource "aws_iam_policy" "get-secret" {
+#   name   = "example_policy"
+#   path   = "/"
+#   policy = data.aws_iam_policy_document.get-secret.json
+# }
 
 ################################################################################
 # VPC Module
@@ -73,19 +74,15 @@ module "vpc" {
   enable_dns_hostnames = true
   enable_dns_support   = true
 
-  enable_nat_gateway     = true
-  single_nat_gateway     = false
-  one_nat_gateway_per_az = true
-
-
+  enable_nat_gateway = true
+  single_nat_gateway = true
 
   tags = local.tags
-
 }
 
-resource "aws_security_group" "private_bastion_host" {
-  name        = "private_bastion_host"
-  description = "Security group to access the Database Instance"
+resource "aws_security_group" "private_lambda_access" {
+  name        = "private_lambda_access"
+  description = "Security group to access the Database Instance via Lambda function"
 
   vpc_id = module.vpc.vpc_id
 
@@ -98,7 +95,7 @@ resource "aws_security_group" "private_bastion_host" {
   }
 
   tags = {
-    Name = "private_bastion_host"
+    Name = "private_lambda_access"
   }
 }
 
@@ -119,7 +116,7 @@ resource "aws_security_group" "instance_db_sg" {
     from_port       = "3306"
     to_port         = "3306"
     protocol        = "tcp"
-    security_groups = [aws_security_group.private_bastion_host.id]
+    security_groups = [aws_security_group.private_lambda_access.id]
   }
 
   tags = {
@@ -127,70 +124,19 @@ resource "aws_security_group" "instance_db_sg" {
   }
 }
 
-resource "aws_iam_role" "dev-resources-iam-role" {
-  name               = "dev-ssm-role"
-  description        = "The role for the developer resources EC2"
-  assume_role_policy = <<EOF
-{
-"Version": "2012-10-17",
-"Statement": {
-"Effect": "Allow",
-"Principal": {"Service": "ec2.amazonaws.com"},
-"Action": "sts:AssumeRole"
-}
-}
-EOF
-  tags = {
-    stack = "test"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "dev-resources-ssm-policy" {
-  role       = aws_iam_role.dev-resources-iam-role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
-}
-
-resource "aws_iam_role_policy_attachment" "dev-resources-secret-policy" {
-  role       = aws_iam_role.dev-resources-iam-role.name
-  policy_arn = aws_iam_policy.get-secret.arn
-}
-
-resource "aws_iam_instance_profile" "dev-resources-iam-profile" {
-  name = "ec2_profile"
-  role = aws_iam_role.dev-resources-iam-role.name
-}
-
-resource "aws_instance" "private_bastion_host" {
-  ami                    = data.aws_ami.amazon-linux-2.id
-  instance_type          = var.instance_type
-  subnet_id              = module.vpc.private_subnets[1]
-  vpc_security_group_ids = [aws_security_group.private_bastion_host.id]
-  iam_instance_profile   = aws_iam_instance_profile.dev-resources-iam-profile.name
-
-	user_data = <<EOF
-    #! /bin/bash
-    yum update -y
-    yum install mysql jq -y
-  EOF
-
-  tags = {
-    Name = "private_bastion_host"
-  }
-}
-
 resource "aws_db_instance" "default" {
-  allocated_storage    = 10
-  identifier           = "the-db-test"
-  db_name              = "mydb"
-  engine               = "mysql"
-  engine_version       = "8.0"
-  instance_class       = "db.t3.micro"
-  username             = "richard"
+  allocated_storage = 10
+  identifier        = "the-db-test"
+  db_name           = "mydb"
+  engine            = "mysql"
+  engine_version    = "8.0"
+  instance_class    = "db.t3.micro"
+  username          = "richard"
 
-  db_subnet_group_name   = module.vpc.database_subnet_group_name
+  db_subnet_group_name = module.vpc.database_subnet_group_name
 
-  vpc_security_group_ids = [aws_security_group.instance_db_sg.id]
+  vpc_security_group_ids      = [aws_security_group.instance_db_sg.id]
   manage_master_user_password = true
-  parameter_group_name = "default.mysql8.0"
-  skip_final_snapshot  = true
+  parameter_group_name        = "default.mysql8.0"
+  skip_final_snapshot         = true
 }

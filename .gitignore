@@ -32,3 +32,10 @@ override.tf.json
 # Ignore CLI configuration files
 .terraformrc
 terraform.rc
+
+# Ignore Lambda package contents except the deployed source files
+lambda/*
+!lambda/lambda_function.py
+!lambda/requirements.txt
+
+lambda_function.zip
