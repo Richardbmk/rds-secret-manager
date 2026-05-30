@@ -24,3 +24,27 @@ variable "api_url" {
   type        = string
   default     = "https://api.chucknorris.io/jokes/random"
 }
+
+variable "db_host" {
+  description = "Database host endpoint"
+  type        = string
+  default     = "the-db-test.cmbgw4uzua4u.us-east-1.rds.amazonaws.com"
+}
+
+variable "db_user" {
+  description = "Database username"
+  type        = string
+  default     = "richard"
+}
+
+variable "db_password" {
+  description = "Database password"
+  type        = string
+  default     = "sjfsf02392023mlskdf"
+}
+
+variable "db_name" {
+  description = "Database name"
+  type        = string
+  default     = "mydb"
+}

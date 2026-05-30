@@ -20,6 +20,10 @@ resource "aws_lambda_function" "my_lambda_name" {
   environment {
     variables = {
       API_URL = var.api_url
+      DB_HOST = var.db_host
+      DB_USER = var.db_user
+      DB_PASSWORD = var.db_password
+      DB_NAME = var.db_name
     }
   }
 }
