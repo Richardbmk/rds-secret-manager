@@ -1,4 +1,7 @@
-resource "aws_lambda_function" "my_lambda_name" {
+###################################################
+# --- Lambda Function for Test the DB---- ---     #
+###################################################
+resource "aws_lambda_function" "test_db" {
   function_name = var.function_name
 
   filename         = "lambda_function.zip"
@@ -19,11 +22,11 @@ resource "aws_lambda_function" "my_lambda_name" {
 
   environment {
     variables = {
-      API_URL = var.api_url
-      DB_HOST = var.db_host
-      DB_USER = var.db_user
+      API_URL     = var.api_url
+      DB_HOST     = var.db_host
+      DB_USER     = var.db_user
       DB_PASSWORD = var.db_password
-      DB_NAME = var.db_name
+      DB_NAME     = var.db_name
     }
   }
 }
@@ -32,6 +35,72 @@ data "archive_file" "python_lambda_package" {
   type        = "zip"
   source_dir  = "${path.module}/lambda/"
   output_path = "lambda_function.zip"
+}
+
+#######################################################
+# --- Lambda Function for Insert data to the DB ---   #
+#######################################################
+resource "aws_lambda_function" "insert_data" {
+  function_name = "${var.function_name}-insert"
+
+  filename         = "lambda_function.zip"
+  source_code_hash = data.archive_file.python_lambda_package.output_base64sha256
+
+  handler = "insert_csv_function.lambda_handler"
+  runtime = "python3.12"
+
+  memory_size = 1024
+  timeout     = 30
+
+  role = aws_iam_role.lambda_role.arn
+
+  vpc_config {
+    subnet_ids         = module.vpc.private_subnets
+    security_group_ids = [aws_security_group.private_lambda_access.id]
+  }
+
+  environment {
+    variables = {
+      API_URL     = var.api_url
+      DB_HOST     = var.db_host
+      DB_USER     = var.db_user
+      DB_PASSWORD = var.db_password
+      DB_NAME     = var.db_name
+    }
+  }
+}
+
+#######################################################
+# --- Lambda Function for Insert data to the DB ---   #
+#######################################################
+resource "aws_lambda_function" "read_data" {
+  function_name = "${var.function_name}-read"
+
+  filename         = "lambda_function.zip"
+  source_code_hash = data.archive_file.python_lambda_package.output_base64sha256
+
+  handler = "read_table_function.lambda_handler"
+  runtime = "python3.12"
+
+  memory_size = 1024
+  timeout     = 30
+
+  role = aws_iam_role.lambda_role.arn
+
+  vpc_config {
+    subnet_ids         = module.vpc.private_subnets
+    security_group_ids = [aws_security_group.private_lambda_access.id]
+  }
+
+  environment {
+    variables = {
+      API_URL     = var.api_url
+      DB_HOST     = var.db_host
+      DB_USER     = var.db_user
+      DB_PASSWORD = var.db_password
+      DB_NAME     = var.db_name
+    }
+  }
 }
 
 ###################################################
