@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Alice Johnson",
+    "email": "alice@example.com",
+    "city": "Dublin"
+  },
+  {
+    "name": "Brian Smith",
+    "email": "brian@example.com",
+    "city": "Cork"
+  },
+  {
+    "name": "Chloe Brown",
+    "email": "chloe@example.com",
+    "city": "Galway"
+  }
+]

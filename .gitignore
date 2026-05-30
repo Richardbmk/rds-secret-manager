@@ -37,5 +37,12 @@ terraform.rc
 lambda/*
 !lambda/lambda_function.py
 !lambda/requirements.txt
+!lambda/insert_csv_function.py
+!lambda/insert_csv_function.py
+!lambda/read_table_function.py
+!lambda/sample_data.csv
+!lambda/test_csv.py
+!lambda/sample_data.json
+
 
 lambda_function.zip
